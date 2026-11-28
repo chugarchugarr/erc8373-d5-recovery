@@ -26,6 +26,7 @@ def test_step(s,step):
     assert ('bind_admit' if decision=='admit' else 'bind_reject')==step['expected_verdict'], (decision,reason)
     assert evidence==step['expected_evidence'], (evidence,reason)
     assert encode(asdict(out))==expected, ('post_state_mismatch',encode(asdict(out)),expected)
+    if decision=='refuse': assert out==s
     return out,reason
 
 def run(path):

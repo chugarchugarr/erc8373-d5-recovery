@@ -44,7 +44,6 @@ rows=[
 ('missing_normal_authority',State(),replace(b,normal_authority=U),None,'refuse','unverifiable'),
 ('invalid_canonical_form',s,replace(b,canonical=F),r,'refuse','refuted'),
 ('unknown_terminal_class',replace(s,terminals=(Terminal('unknown',1800),)),b,r,'refuse','unverifiable')]
-# Crosswalk to closest upstream scenarios, not an assertion of full equivalence.
 links={1:['rotation_valid_continuity'],2:['seed_valid_systemic_recovery','bind_after_terminal_incident_LIFTED_by_seed_rotation__admit'],3:['bind_after_terminal_owner__ABSOLUTE_reject','bind_after_terminal_owner_VALID_seed_rotation_does_NOT_lift__reject'],5:['bind_after_terminal_incident_unlifted__reject'],6:['bind_after_terminal_incident_unlifted__reject'],7:['seed_falsify_siwe_domain_violation (per-agent->fleet BLOCKED)','bind_after_terminal_incident_perAgent_rotation_does_NOT_lift__reject'],8:['bind_BETWEEN_kill_and_lift__reject (lift is forward-acting, not retroactive)'],16:['seed_falsify_wrong_derived_key'],18:['seed_falsify_deployer_not_tx_proven'],21:['bind_after_terminal_incident_INVALID_seed_rotation_does_NOT_lift__reject'],29:['kill_falsify_unknown_subtype']}
 def step(b,r,decision,evidence,patch=None):
     return {'bind':record(b),'recovery':record(r),'expected_verdict':'bind_admit' if decision=='admit' else 'bind_reject','expected_evidence':evidence,'expected_state_patch':patch or {}}
@@ -60,4 +59,32 @@ follow=replace(b,predecessor='new-binding',digest='next-binding',anchor=2000)
 for i,name,last in [(30,'sequential_replay',step(b,r,'refuse','refuted')),(31,'normal_rotation_after_recovery',step(follow,None,'admit','verified',{'tip':'next-binding','tip_anchor':2000})),(32,'later_incident_reimposes_restriction',dict(step(follow,None,'refuse','refuted'),append_terminal={'kind':'terminal_incident','anchor':1950}))]:
     cases.append({'case_id':f'd5_{i:02d}_{name}','mode':'d5_sequence','state':record(s),'steps':[first,last],'expected_verdict':last['expected_verdict'],'expected_evidence':last['expected_evidence'],'related_upstream_case_ids':[]})
 obj={'description':'ERC-8373 D5 proposed successor authorization: 29 single-step and three sequential model vectors. Extension, not native upstream checker input.','upstream_commit':'3261ffa1d1492c5356e6a4eb703358ec2bae0500','upstream_vector_blob':'062893a3bb69bf081bea2f609cae87c1e04a59c5','cases':cases}
+# Verify reconstructed original JSON bytes against the published Git blob.
+import hashlib
+base=(json.dumps(obj,indent=2)+'\n').encode()
+sha=hashlib.sha1(b'blob '+str(len(base)).encode()+b'\0'+base).hexdigest()
+assert sha=='9a5f1e3a1a518aa59d1265038f9deecdb3a28c0c', sha
+Path(__file__).with_name('recovery-classes-vectors.d5.baseline.json').write_bytes(base)
+# Authored expectations; P1 and P2 reconstructed from Merlini's descriptions.
+extra=[
+('p1_unproven_binding_anchor_equal_tip',State(),replace(b,anchor=1600,anchor_proof=U),None,'unverifiable'),
+('p2_unproven_recovery_anchor_equal_incident',s,b,replace(r,anchor=1800,anchor_proof=U),'unverifiable'),
+('unproven_authority_wrong_scope',s,b,replace(r,scope='agent',authority=U),'unverifiable'),
+('unproven_commitment_wrong_key',s,b,replace(r,key='other-key',commitment=U),'unverifiable'),
+('unproven_recovery_stale_epoch',replace(s,current_fleet_epoch=2),b,replace(r,authority=U),'unverifiable'),
+('proven_binding_anchor_equal_tip',State(),replace(b,anchor=1600),None,'refuted'),
+('proven_recovery_anchor_equal_incident',s,b,replace(r,anchor=1800),'refuted'),
+('proven_authority_wrong_scope',s,b,replace(r,scope='agent'),'refuted'),
+('proven_commitment_wrong_key',s,b,replace(r,key='other-key'),'refuted'),
+('proven_recovery_stale_epoch',replace(s,current_fleet_epoch=2),b,r,'refuted'),
+('absolute_retirement_ignores_irrelevant_recovery',replace(s,terminals=(Terminal('terminal_owner',1800),)),b,replace(r,authority=U,commitment=U,anchor_proof=U),'refuted'),
+('unproven_binding_anchor_wrong_predecessor',s,replace(b,predecessor='ancestor',anchor_proof=U),r,'unverifiable'),
+('unproven_commitment_wrong_algorithm',s,b,replace(r,algorithm='SLH-DSA',commitment=U),'unverifiable'),
+('unproven_commitment_wrong_predecessor',s,b,replace(r,predecessor='ancestor',commitment=U),'unverifiable'),
+]
+for i,(name,state,binding,recovery,evidence) in enumerate(extra,33):
+    cases.append({'case_id':f'd5_{i:02d}_{name}','mode':'d5_transition','state':record(state),**step(binding,recovery,'refuse',evidence),'related_upstream_case_ids':[]})
+obj['description']='ERC-8373 D5 proposed successor: original 32 cases preserved; 14 evidence-precedence additions. Model only.'
+obj['prior_vector_blob']=sha
 Path(__file__).with_name('recovery-classes-vectors.d5.json').write_text(json.dumps(obj,indent=2)+'\n')
+print('Verified original JSON Git blob:',sha)

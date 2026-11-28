@@ -1,41 +1,21 @@
-# ERC-8373 D5 — proposed recovery-authority model and vectors
+# ERC-8373 D5: evidence-precedence successor candidate
 
-Research contribution for independent replay, November 27, 2026. Submitted by chugarchugarr for discussion; not an adopted specification or a patch to the reference consumer.
+Prepared November 28, 2026, as a successor to chugarchugarr/erc8373-d5-recovery at `5c046b9`. Published for independent replay; not adopted. Source: https://github.com/chugarchugarr/erc8373-d5-recovery/tree/5c046b9 . Merlini's posts #34–35: https://ethereum-magicians.org/t/erc-8373-post-quantum-anchored-key-binding/29225/35 . P1/P2 reconstructed from the notification text, not directly imported from the inaccessible gist.
 
-## Reproduce
+## Reproduction
 
-Requires Python 3.10+ and no external libraries. From this directory:
+Python 3.10+, standard library only. Run `python generate_vectors.py`, then `python replay.py`. The generator reconstructs the original 32-case JSON and verifies its exact Git blob hash (`9a5f1e3a1a518aa59d1265038f9deecdb3a28c0c`), then appends 14 explicitly authored scenarios. Original case objects are unchanged. Results: 46/46 cases, 49 transition evaluations. See test-results.txt. Full state is compared at every step, including no mutation on refusal.
 
-```sh
-python3 replay.py
-```
+## Correction
 
-Expected: `32/32 cases passed (35 transition evaluations)`. 29 single-step cases and three two-step cases. The extra three evaluations are the successful recovery setup steps. Every step checks decision, evidence and complete resulting state, including unchanged state on refusal. `test-results.txt` is the local replay output. `generate_vectors.py` reconstructs the 32 vectors from the previously posted model's test definitions; it does not call the model to generate expected outcomes. The original artifact was not mounted; the model and cases were reconstructed from the recorded source in the prior discussion, not claimed byte-identical to the former archive.
+Authenticate the binding before comparing its subject, predecessor or anchor time. In the incident path authenticate the recovery anchor, authority and commitment before comparing claimed order, scope, epoch or successor fields. A failed proof and unavailable proof retain their distinct evidence classifications. An already established absolute terminal_owner restriction is not lifted by irrelevant recovery evidence. For simultaneous proof failures this candidate chooses anchor, authority, commitment precedence in the recovery path; this is a model choice for review, not a claimed upstream decision. No change to strict t_i < t_r < t_b, class-specific recovery, epoch consumption or atomic successor admission.
 
-## Compare to the current 20 cases
+P1/P2 are cases 33/34. Cases 35–37 test unavailable evidence with mismatches; 38–42 are authenticated negative controls; 43–46 test absolute retirement and additional unavailable binding/commitment fields. The model treats authority and commitment proof statuses as abstract verifier outputs; actual authentication dependencies must be defined by the encoding and consumer. No crypto, anchoring, D4 parser, Solidity consumer, or full D1 activation logic is executed. Independent replay is outstanding for this successor.
 
-Baseline: https://github.com/TMerlini/ERCs/blob/3261ffa1d1492c5356e6a4eb703358ec2bae0500/assets/erc-8373/recovery-classes-vectors.json
+## Encoding boundary
 
-Git blob: `062893a3bb69bf081bea2f609cae87c1e04a59c5` (verified from the GitHub file metadata). The proposal preserves the upstream envelope `description`, `cases`, `case_id`, `mode`, `expected_verdict`, and uses `bind_admit` / `bind_reject`. The new `d5_transition` and `d5_sequence` modes add explicit pre-state, proof-status inputs, recovery data, evidence verdict and expected state changes. Existing upstream `classify` / `bind_gate` modes are unchanged. This is a shape-aligned extension, NOT drop-in input to `recovery_check.py`. `related_upstream_case_ids` identifies conceptual overlap, not equivalent input or full coverage. Empty crosswalks do not establish novelty.
+Reuse existing JCS/SHA-256 conventions if compatible with the fleet commitment. Bind domain/version, recovery class, registry/subject, fleet epoch, predecessor content address, algorithm and exact replacement key. The concrete leaf serialization, root authentication, field encodings and size-bound treatment remain for Merlini's proposed text and subsequent review. Do not treat an unauthenticated leaf or claimed root as authority. No new normative commitment format is implemented here.
 
-Download the original pinned JSON separately, preserving its exact bytes. Then:
+## Baseline and crosswalk
 
-```sh
-python3 compare_upstream.py /path/to/recovery-classes-vectors.json
-```
-
-The comparison verifies the upstream Git blob SHA, 20 unique case IDs, absence of collisions with proposal IDs and validity of crosswalk references. It does not run the upstream checker or claim semantic equivalence. The upstream file was inspected through GitHub; direct download was unavailable in the local environment, so this optional byte-level comparison was not executed here.
-
-## Proposed D5 semantics
-
-- Identity-wide terminality, inclusive at its authenticated timestamp. `terminal_owner` is absolute. `terminal_incident` requires an independently authorized `seed_epoch_rotation` declaring fleet scope.
-- For the proposed timestamp-only profile, incident anchor < recovery anchor < replacement anchor. Same-time recovery is refused; no unproven ordering. A subsequent incident reimposes the restriction.
-- Recovery binds subject, current predecessor, algorithm, exact replacement key, and current unused fleet epoch. Only this recovery class substitutes for normal predecessor continuity; binding anchoring, canonical form and possession remain required.
-- Lift and admission are atomic in this abstract state model. Historical terminal evidence stays in the state. Refuted/unverifiable evidence refuses admission without mutation. Ordinary rotation after successful recovery uses the new tip.
-
-## Limits and independent replay
-
-The model assumes authenticated terminal history, independently designated recovery authority, already verified proof results, time-resolved fleet epoch, and canonical statements. Fixture labels such as `registry:8` and `new-key` are abstract identifiers, not encoded on-chain values. Evidence fields are verifier outputs, not trusted caller flags. No actual cryptography, D4 canonicalization, carrier anchoring, Solidity consumer, terminal-record admission, fleet-registration procedure, or complete D1 activation logic is executed. The original 32 cases are preserved; the suite is not exhaustive. In particular, case 05 uses incident termination with no recovery at the same timestamp; case 03 covers absolute retirement at an earlier timestamp. The strict anchor ordering, exact-current epoch, predecessor binding and atomic lift remain proposed policy choices. No normative changes or upstream integration are claimed. Independent replay and then reference-consumer tests must precede adoption.
-
-Source discussion: https://ethereum-magicians.org/t/erc-8373-post-quantum-anchored-key-binding/29225/32
-PR: https://github.com/ethereum/ERCs/pull/1932
+The original 32-case JSON is retained in `recovery-classes-vectors.d5.baseline.json` and at the pinned predecessor commit. The original 20 upstream cases remain at https://github.com/TMerlini/ERCs/blob/3261ffa1d1492c5356e6a4eb703358ec2bae0500/assets/erc-8373/recovery-classes-vectors.json . The existing `compare_upstream.py` remains available for crosswalk checks against that pinned file; this extension is not drop-in input to the upstream checker. The original historical README and results remain available at the predecessor commit.
