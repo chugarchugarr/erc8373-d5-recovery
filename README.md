@@ -19,3 +19,7 @@ Reuse existing JCS/SHA-256 conventions if compatible with the fleet commitment. 
 ## Baseline and crosswalk
 
 The original 32-case JSON is retained in `recovery-classes-vectors.d5.baseline.json` and at the pinned predecessor commit. The original 20 upstream cases remain at https://github.com/TMerlini/ERCs/blob/3261ffa1d1492c5356e6a4eb703358ec2bae0500/assets/erc-8373/recovery-classes-vectors.json . The existing `compare_upstream.py` remains available for crosswalk checks against that pinned file; this extension is not drop-in input to the upstream checker. The original historical README and results remain available at the predecessor commit.
+
+## License and provenance
+
+The repository owner's original D5 contributions, including the recovery model and conformance vectors, are dedicated to the public domain under CC0 1.0 Universal (SPDX: CC0-1.0). See [LICENSE](LICENSE). This dedication applies only to rights held by the repository owner in this repository; it does not change third-party rights or extend to unrelated repositories or research. Reused upstream materials retain their original provenance and applicable terms. The 46-case conformance suite is unchanged from commit `101dc73f43fa1dff7617db87028abab04e47a1c1` and may be incorporated into ERC-8373's assets under these terms. For scholarly provenance, attribution to chugarchugarr and the pinned source commit is appreciated, not a license condition.
